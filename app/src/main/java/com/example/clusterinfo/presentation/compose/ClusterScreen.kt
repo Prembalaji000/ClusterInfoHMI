@@ -34,7 +34,8 @@ fun LiveDashboardScreen(
     state: LiveVehicleData,
     climateCommand: ClimateCommandState,
     onTemperatureChange: (Int) -> Unit,
-    onReconnect: () -> Unit
+    onReconnect: () -> Unit,
+    onRetry: () -> Unit = {}
 ) {
     val speed = if (state.connected) {
         state.speedMs.availableValue()?.let {
@@ -226,6 +227,26 @@ fun LiveDashboardScreen(
                 Text("Reconnect vehicle service")
             }
         }
+
+        VehicleStatusCard(
+            title = "Engine RPM",
+            reading = state.rpm,
+            formatValue = { rpm ->
+                "%.0f RPM".format(rpm)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            onRetry = onRetry
+        )
+
+        VehicleStatusCard(
+            title = "Climate temperature",
+            reading = state.temperature,
+            formatValue = { temperature ->
+                "%.1f°C".format(temperature)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            onRetry = onRetry
+        )
     }
 }
 

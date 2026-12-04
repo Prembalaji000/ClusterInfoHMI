@@ -16,6 +16,32 @@ import kotlinx.coroutines.withContext
 
 class LiveVehicleRepository {
 
+    fun printAvailableProperties(
+        manager: CarPropertyManager?
+    ) {
+        val properties = manager?.propertyList
+
+        Log.d(
+            "SmartDriveDebugTesting",
+            "Total accessible properties: ${properties?.size}"
+        )
+
+        properties?.forEach { config ->
+
+            Log.d(
+                "SmartDriveDebugTesting",
+                """
+            Name: ${VehiclePropertyIds.toString(config.propertyId)}
+            ID: ${config.propertyId}
+            Access: ${config.access}
+            Change Mode: ${config.changeMode}
+            Areas: ${config.areaIds.contentToString()}
+            --------------------------
+            """.trimIndent()
+            )
+        }
+    }
+
     fun observeVehicle(
         manager: CarPropertyManager
     ): Flow<LiveVehicleData> = flow {
@@ -112,6 +138,9 @@ class LiveVehicleRepository {
             requestedRate = 10f
 
         ).conflate()
+            .monitorFreshness(
+                staleAfterMillis = 1500L
+            )
     }
 
     fun observeGear(
@@ -133,6 +162,10 @@ class LiveVehicleRepository {
             type = Float::class.javaObjectType,
             requestedRate = 10f
         ).conflate()
+            .monitorFreshness(
+                staleAfterMillis = 1500L,
+                checkIntervalMillis = 250L
+            )
     }
 
     @Suppress("DEPRECATION")
@@ -157,6 +190,15 @@ class LiveVehicleRepository {
         Log.d(
             "SmartDriveDebug",
             "Area IDs: ${config?.areaIds?.contentToString()}"
+        )
+        Log.d(
+            "SmartDriveDebug",
+            """
+    Property: ${VehiclePropertyIds.toString(propertyId)}
+    Property ID: $propertyId
+    Config: $config
+    Area IDs: ${config?.areaIds?.contentToString()}
+    """.trimIndent()
         )
         if (config == null || areaId !in config.areaIds) {
             trySend(
@@ -267,18 +309,10 @@ class LiveVehicleRepository {
             }
             Log.e(
                 "SmartDriveDebug",
-                "Failed to observe property: $propertyId",
+                "Property subscription failed: $propertyId",
                 error
             )
-            emit(
-                when (error) {
-                    is SecurityException -> VehicleReading.PermissionDenied
-                    else -> VehicleReading.Error(
-                        error.message
-                            ?: "Subscription failed"
-                    )
-                }
-            )
+            emit(error.toVehicleReading())
         }
         .onStart {
             emit(VehicleReading.NotLoaded)

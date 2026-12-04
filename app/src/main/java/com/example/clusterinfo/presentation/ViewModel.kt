@@ -6,9 +6,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.clusterinfo.data.CarServiceConnection
 import com.example.clusterinfo.data.LiveVehicleRepository
+import com.example.clusterinfo.data.toVehicleReading
 import com.example.clusterinfo.domin.ClimateCommandState
 import com.example.clusterinfo.domin.LiveVehicleData
 import com.example.clusterinfo.domin.VehicleReading
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
@@ -54,8 +57,13 @@ class ClusterViewModel(
     ) { manager, revision ->
         manager to revision
     }.flatMapLatest { (manager, _) ->
+        withContext(Dispatchers.IO) {
+            repository.printAvailableProperties(manager)
+        }
         if (manager == null) {
-            flowOf(LiveVehicleData())
+            flowOf(
+                LiveVehicleData.disconnected()
+            )
         } else {
             repository.observeVehicle(manager)
                 .onStart {
@@ -67,7 +75,21 @@ class ClusterViewModel(
                     if (error is CancellationException) {
                         throw error
                     }
-                    emit(LiveVehicleData())
+                    Log.e(
+                        "SmartDriveDebug",
+                        "Vehicle observation failed",
+                        error
+                    )
+                    val failure = error.toVehicleReading()
+                    emit(
+                        LiveVehicleData(
+                            connected = connection.propertyManager.value === manager,
+                            speedMs = failure,
+                            rpm = failure,
+                            gear = failure,
+                            temperature = failure
+                        )
+                    )
                 }
         }
     }.stateIn(
@@ -87,9 +109,7 @@ class ClusterViewModel(
     private var commandJob: Job? = null
 
     init {
-
         connection.connect()
-
         observeConnection()
     }
 

@@ -37,6 +37,11 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.ClusterInfo"
             android:windowSoftInputMode="adjustResize">
+
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="true" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

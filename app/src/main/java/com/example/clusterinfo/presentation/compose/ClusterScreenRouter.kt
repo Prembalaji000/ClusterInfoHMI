@@ -50,6 +50,7 @@ fun ClusterScreenRouter(
         state = vehicleState,
         climateCommand = climateCommand,
         onTemperatureChange = viewModel::changeTemperature,
-        onReconnect = viewModel::reconnect
+        onReconnect = viewModel::reconnect,
+        onRetry = viewModel::retrySubscriptions
     )
 }
